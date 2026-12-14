@@ -69,6 +69,11 @@ void Timesync::update(const uint64_t now_us, const int64_t remote_timestamp_ns, 
 					PX4_WARN("time jump detected. Resetting time synchroniser.");
 					// Reset the filter
 					reset_filter();
+
+					// Restart from this sample, otherwise offset() is 0 until the next one and
+					// users would stamp their data with the raw local time
+					add_sample(offset_us, now_us);
+					_sequence++;
 				}
 
 			} else {
