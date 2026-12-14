@@ -597,7 +597,7 @@ void UxrceddsClient::run()
 			process_replies();
 
 			// time sync session
-			if (_synchronize_timestamps && hrt_elapsed_time(&last_sync_session) > 1_s) {
+			if (_synchronize_timestamps && hrt_elapsed_time(&last_sync_session) > 100_ms) {
 
 				if (uxr_sync_session(&session, 10) && _timesync.sync_converged()) {
 					//PX4_INFO("synchronized with time offset %-5" PRId64 "ns", session.time_offset);
