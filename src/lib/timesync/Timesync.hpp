@@ -123,14 +123,15 @@ private:
 	/**
 	 * Online exponential filter to smooth time offset
 	 */
-	void add_sample(int64_t offset_us);
+	void add_sample(int64_t offset_us, uint64_t now_us);
 	uORB::PublicationMulti<timesync_status_s>  _timesync_status_pub{ORB_ID(timesync_status)};
 
 	uint32_t _sequence{0};
 
 	// Timesync statistics
 	double _time_offset{0};
-	double _time_skew{0};
+	double _time_skew{0};		// drift rate, us per us of local time
+	uint64_t _last_sample_us{0};
 
 	// Filter parameters
 	double _filter_alpha{ALPHA_GAIN_INITIAL};

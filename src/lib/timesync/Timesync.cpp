@@ -87,7 +87,7 @@ void Timesync::update(const uint64_t now_us, const int64_t remote_timestamp_ns, 
 				}
 
 				// Perform filter update
-				add_sample(offset_us);
+				add_sample(offset_us, now_us);
 
 				// Increment sequence counter after filter update
 				_sequence++;
@@ -132,7 +132,7 @@ uint64_t Timesync::sync_stamp(uint64_t usec)
 	}
 }
 
-void Timesync::add_sample(int64_t offset_us)
+void Timesync::add_sample(int64_t offset_us, uint64_t now_us)
 {
 	// Online exponential smoothing filter. The derivative of the estimate is also
 	// estimated in order to produce an estimate without steady state lag:
@@ -143,13 +143,19 @@ void Timesync::add_sample(int64_t offset_us)
 		// First offset sample
 		_time_offset = offset_us;
 
-	} else {
+	} else if (now_us > _last_sample_us) {
+		// The sample rate is not constant (it drops after convergence), so the skew must be a rate
+		// and not a per-sample step
+		const double dt = (double)(now_us - _last_sample_us);
+
 		// Update the clock offset estimate
-		_time_offset = _filter_alpha * offset_us + (1.0 - _filter_alpha) * (_time_offset + _time_skew);
+		_time_offset = _filter_alpha * offset_us + (1.0 - _filter_alpha) * (_time_offset + _time_skew * dt);
 
 		// Update the clock skew estimate
-		_time_skew = _filter_beta * (_time_offset - time_offset_prev) + (1.0 - _filter_beta) * _time_skew;
+		_time_skew = _filter_beta * (_time_offset - time_offset_prev) / dt + (1.0 - _filter_beta) * _time_skew;
 	}
+
+	_last_sample_us = now_us;
 }
 
 void Timesync::reset_filter()
