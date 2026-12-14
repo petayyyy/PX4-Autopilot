@@ -490,8 +490,6 @@ void UxrceddsClient::run()
 			}
 		}
 
-		_connected = true;
-
 		// Set time-callback.
 		if (_synchronize_timestamps) {
 			uxr_set_time_callback(&session, on_time, &_timesync);
@@ -502,20 +500,50 @@ void UxrceddsClient::run()
 
 		uxr_set_request_callback(&session, on_request, this);
 
-		// Spin until sync with the Agent
-		while (_synchronize_timestamps) {
-			if (uxr_sync_session(&session, 1000) && _timesync.sync_converged()) {
-				PX4_INFO("synchronized with time offset %-5" PRId64 "us", session.time_offset / 1000);
+		// Spin until sync with the Agent. The session may die at any point here (agent
+		// restarted), so give up and rebuild it when sync replies stop arriving.
+		bool sync_ready = !_synchronize_timestamps;
+		hrt_abstime last_sync_reply = hrt_absolute_time();
+		hrt_abstime last_sync_warning = last_sync_reply;
 
-				if (_param_uxrce_dds_syncc.get() > 0) {
-					syncSystemClock(&session);
+		while (!sync_ready && !should_exit()) {
+			if (uxr_sync_session(&session, 1000)) {
+				last_sync_reply = hrt_absolute_time();
+
+				if (_timesync.sync_converged()) {
+					PX4_INFO("synchronized with time offset %-5" PRId64 "us", session.time_offset / 1000);
+
+					if (_param_uxrce_dds_syncc.get() > 0) {
+						syncSystemClock(&session);
+					}
+
+					sync_ready = true;
+					break;
 				}
+			}
 
+			if (hrt_elapsed_time(&last_sync_reply) > 5_s) {
+				PX4_WARN("sync replies lost, reconnecting");
 				break;
+			}
+
+			if (hrt_elapsed_time(&last_sync_warning) > 10_s) {
+				last_sync_warning = hrt_absolute_time();
+				PX4_WARN("time sync not converged yet");
 			}
 
 			px4_usleep(10'000);
 		}
+
+		if (!sync_ready) {
+			delete_repliers();
+			_timesync.reset_filter();
+			deinit();
+			px4_usleep(1'000'000);
+			continue;
+		}
+
+		_connected = true;
 
 		hrt_abstime last_sync_session = 0;
 		hrt_abstime last_status_update = hrt_absolute_time();
