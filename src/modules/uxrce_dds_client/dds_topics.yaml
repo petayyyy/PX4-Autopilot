@@ -106,6 +106,32 @@ publications:
     type: px4_msgs::msg::VehicleImuStatus
     rate_limit: 2.
 
+  - topic: /fmu/out/vehicle_imu_status_1    # second IMU (uORB instance 1)
+    type: px4_msgs::msg::VehicleImuStatus
+    orb_topic: vehicle_imu_status
+    instance: 1
+    rate_limit: 2.
+
+  - topic: /fmu/out/cpuload                 # CPU / RAM load (QGC SYS_STATUS)
+    type: px4_msgs::msg::Cpuload
+    rate_limit: 1.
+
+  - topic: /fmu/out/vehicle_land_detected   # landed / maybe_landed / ground contact
+    type: px4_msgs::msg::VehicleLandDetected
+    rate_limit: 2.
+
+  - topic: /fmu/out/manual_control_setpoint # selected stick input (radio / flight mode pages)
+    type: px4_msgs::msg::ManualControlSetpoint
+    rate_limit: 10.
+
+  - topic: /fmu/out/manual_control_switches # mode / kill / arm / return switch positions
+    type: px4_msgs::msg::ManualControlSwitches
+    rate_limit: 5.
+
+  - topic: /fmu/out/estimator_status        # EKF test ratios, innovations health
+    type: px4_msgs::msg::EstimatorStatus
+    rate_limit: 1.
+
   - topic: /fmu/out/parameter_update
     type: px4_msgs::msg::ParameterUpdate
 
@@ -253,3 +279,7 @@ subscriptions:
 
 # Create uORB::PublicationMulti
 subscriptions_multi:
+  # Virtual joystick from the companion. Set data_source = SOURCE_MAVLINK_0..5;
+  # PX4 uses it only if COM_RC_IN_MODE allows MAVLink input (1, 2 or 3).
+  - topic: /fmu/in/manual_control_input
+    type: px4_msgs::msg::ManualControlSetpoint
