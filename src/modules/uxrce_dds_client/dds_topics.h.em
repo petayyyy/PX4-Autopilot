@@ -46,18 +46,22 @@ struct SendSubscription {
 	uint32_t topic_size;
 	UcdrSerializeMethod ucdr_serialize_method;
 	uint64_t publish_interval_ms; // per-topic poll interval; from optional yaml 'rate_limit' (Hz)
+	const char *topic_name_simple; // DDS topic name (yaml topic), differs from orb name for instance > 0
+	uint8_t instance;              // uORB multi-instance; from optional yaml 'instance'
 };
 
 // Subscribers for messages to send
 struct SendTopicsSubs {
 	SendSubscription send_subscriptions[@(len(publications))] = {
 @[    for pub in publications]@
-			{ ORB_ID(@(pub['topic_simple'])),
+			{ ORB_ID(@(pub['orb_topic'])),
 			  uxr_object_id(0, UXR_INVALID_ID),
 			  "@(pub['dds_type'])",
 			  ucdr_topic_size_@(pub['simple_base_type'])(),
 			  &ucdr_serialize_@(pub['simple_base_type']),
 			  static_cast<uint64_t>((@(pub.get('rate_limit', 0)) > 0) ? (1e3 / @(pub.get('rate_limit', 1e3))) : UXRCE_DEFAULT_POLL_RATE),
+			  "@(pub['topic_simple'])",
+			  @(pub.get('instance', 0)),
 			},
 @[    end for]@
 	};
@@ -73,7 +77,7 @@ struct SendTopicsSubs {
 
 void SendTopicsSubs::init() {
 	for (unsigned idx = 0; idx < sizeof(send_subscriptions)/sizeof(send_subscriptions[0]); ++idx) {
-		fds[idx].fd = orb_subscribe(send_subscriptions[idx].orb_meta);
+		fds[idx].fd = orb_subscribe_multi(send_subscriptions[idx].orb_meta, send_subscriptions[idx].instance);
 		fds[idx].events = POLLIN;
 		orb_set_interval(fds[idx].fd, send_subscriptions[idx].publish_interval_ms);
 	}
@@ -105,8 +109,8 @@ void SendTopicsSubs::update(uxrSession *session, uxrStreamId reliable_out_stream
 			orb_copy(send_subscriptions[idx].orb_meta, fds[idx].fd, &topic_data);
 			if (send_subscriptions[idx].data_writer.id == UXR_INVALID_ID) {
 				// data writer not created yet
-				create_data_writer(session, reliable_out_stream_id, participant_id, static_cast<ORB_ID>(send_subscriptions[idx].orb_meta->o_id), client_namespace, send_subscriptions[idx].orb_meta->o_name,
-								   send_subscriptions[idx].dds_type_name, send_subscriptions[idx].data_writer);
+				create_data_writer(session, reliable_out_stream_id, participant_id, static_cast<ORB_ID>(send_subscriptions[idx].orb_meta->o_id), client_namespace, send_subscriptions[idx].topic_name_simple,
+								   send_subscriptions[idx].dds_type_name, send_subscriptions[idx].data_writer, send_subscriptions[idx].instance);
 			}
 
 			if (send_subscriptions[idx].data_writer.id != UXR_INVALID_ID) {

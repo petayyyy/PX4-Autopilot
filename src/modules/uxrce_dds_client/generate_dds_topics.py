@@ -98,6 +98,9 @@ def process_message_type(msg_type):
     msg_type['dds_type'] = msg_type['type'].replace("::msg::", "::msg::dds_::") + "_"
     # topic_simple: eg vehicle_status
     msg_type['topic_simple'] = msg_type['topic'].split('/')[-1]
+    # orb_topic: uORB topic to read (optional yaml 'orb_topic'), needed when the DDS
+    # topic name differs from the uORB name, e.g. a second instance (yaml 'instance')
+    msg_type['orb_topic'] = msg_type.get('orb_topic', msg_type['topic_simple'])
 
 pubs_not_empty = msg_map['publications'] is not None
 if pubs_not_empty:
