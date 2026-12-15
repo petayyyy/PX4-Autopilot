@@ -8,3 +8,7 @@ param set-default BAT1_A_PER_V 40
 
 param set-default BAT2_V_DIV 11
 param set-default BAT2_A_PER_V 40
+
+# Set the FMU clock from the companion (uXRCE-DDS agent UTC) so ULog
+# directories are named by date instead of sessNNN (no RTC battery).
+param set-default UXRCE_DDS_SYNCC 1
