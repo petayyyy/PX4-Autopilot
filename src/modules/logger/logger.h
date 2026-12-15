@@ -47,10 +47,12 @@
 #include <px4_platform_common/module.h>
 #include <px4_platform_common/module_params.h>
 
+#include <uORB/Publication.hpp>
 #include <uORB/PublicationMulti.hpp>
 #include <uORB/Subscription.hpp>
 #include <uORB/SubscriptionInterval.hpp>
 #include <uORB/topics/logger_status.h>
+#include <uORB/topics/logger_active_file.h>
 #include <uORB/topics/log_message.h>
 #include <uORB/topics/manual_control_setpoint.h>
 #include <uORB/topics/vehicle_command.h>
@@ -376,6 +378,8 @@ private:
 	hrt_abstime					_next_load_print{0}; ///< timestamp when to print the process load
 	PrintLoadReason					_print_load_reason {PrintLoadReason::Preflight};
 
+	uORB::Publication<logger_active_file_s>		_logger_active_file_pub{ORB_ID(logger_active_file)};
+	void publish_active_file(bool active);
 	uORB::PublicationMulti<logger_status_s>		_logger_status_pub[(int)LogType::Count] { ORB_ID(logger_status), ORB_ID(logger_status) };
 
 	hrt_abstime					_logger_status_last {0};

@@ -1446,8 +1446,32 @@ void Logger::start_log_file(LogType type)
 		}
 
 		_statistics[(int) type].start_time_file = hrt_absolute_time();
+
+		if (type == LogType::Full) {
+			publish_active_file(true);
+		}
 	}
 
+}
+
+void Logger::publish_active_file(bool active)
+{
+	logger_active_file_s msg{};
+	msg.active = active;
+
+	if (active) {
+		const LogFileName &f = _file_name[(int)LogType::Full];
+
+		if (f.has_log_dir) {
+			snprintf(msg.name, sizeof(msg.name), "%s/%s", f.log_dir, f.log_file_name);
+
+		} else {
+			snprintf(msg.name, sizeof(msg.name), "%s", f.log_file_name);
+		}
+	}
+
+	msg.timestamp = hrt_absolute_time();
+	_logger_active_file_pub.publish(msg);
 }
 
 void Logger::stop_log_file(LogType type)
@@ -1463,6 +1487,10 @@ void Logger::stop_log_file(LogType type)
 	}
 
 	_writer.stop_log_file(type);
+
+	if (type == LogType::Full) {
+		publish_active_file(false);
+	}
 }
 
 void Logger::start_log_mavlink()
