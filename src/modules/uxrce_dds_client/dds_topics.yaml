@@ -25,6 +25,7 @@ publications:
 
   - topic: /fmu/out/battery_status
     type: px4_msgs::msg::BatteryStatus
+    rate_limit: 1.
 
   # - topic: /fmu/out/collision_constraints
   #   type: px4_msgs::msg::CollisionConstraints
@@ -49,12 +50,14 @@ publications:
 
   - topic: /fmu/out/timesync_status
     type: px4_msgs::msg::TimesyncStatus
+    rate_limit: 1.
 
   - topic: /fmu/out/vehicle_angular_velocity   # LEAN: PID-tuning only, high rate
     type: px4_msgs::msg::VehicleAngularVelocity
 
   - topic: /fmu/out/vehicle_attitude
     type: px4_msgs::msg::VehicleAttitude
+    rate_limit: 50.
 
   - topic: /fmu/out/vehicle_control_mode
     type: px4_msgs::msg::VehicleControlMode
@@ -64,12 +67,14 @@ publications:
 
   - topic: /fmu/out/vehicle_global_position
     type: px4_msgs::msg::VehicleGlobalPosition
+    rate_limit: 10.
 
   # - topic: /fmu/out/vehicle_gps_position   # NO GPS on this airframe — uncomment if one is fitted
   #   type: px4_msgs::msg::SensorGps
 
   - topic: /fmu/out/vehicle_local_position
     type: px4_msgs::msg::VehicleLocalPosition
+    rate_limit: 30.
 
   - topic: /fmu/out/vehicle_odometry
     type: px4_msgs::msg::VehicleOdometry
@@ -91,6 +96,7 @@ publications:
 
   - topic: /fmu/out/log_read_response_v2    # chunked read of the file opened via the catalog
     type: px4_msgs::msg::LogReadResponseV2
+    rate_limit: 1000.                       # bulk transfer: no 10 ms poll cap (queued in uORB)
 
   - topic: /fmu/out/px4_shell_output        # NSH terminal over DDS (px4_shell_bridge)
     type: px4_msgs::msg::Px4ShellOutput
@@ -140,6 +146,7 @@ publications:
 
   - topic: /fmu/out/input_rc
     type: px4_msgs::msg::InputRc
+    rate_limit: 20.
 
   - topic: /fmu/out/ulog_stream
     type: px4_msgs::msg::UlogStream
@@ -151,23 +158,36 @@ publications:
 
   - topic: /fmu/out/vehicle_attitude_setpoint
     type: px4_msgs::msg::VehicleAttitudeSetpoint
+    rate_limit: 50.
 
   - topic: /fmu/out/rate_ctrl_status
     type: px4_msgs::msg::RateCtrlStatus
+    rate_limit: 10.
 
   - topic: /fmu/out/vehicle_torque_setpoint
     type: px4_msgs::msg::VehicleTorqueSetpoint
+    rate_limit: 50.
 
   - topic: /fmu/out/actuator_motors
     type: px4_msgs::msg::ActuatorMotors
+    rate_limit: 50.
 
   - topic: /fmu/out/actuator_outputs
     type: px4_msgs::msg::ActuatorOutputs
+    rate_limit: 10.
 
   - topic: /fmu/out/autotune_attitude_control_status
     type: px4_msgs::msg::AutotuneAttitudeControlStatus
+    rate_limit: 5.
 
 # Create uORB::Publication
+  - topic: /fmu/out/hover_thrust_estimate   # offboard_control excitation baseline
+    type: px4_msgs::msg::HoverThrustEstimate
+    rate_limit: 5.
+  - topic: /fmu/out/distance_sensor         # self_check rangefinder checks
+    type: px4_msgs::msg::DistanceSensor
+    rate_limit: 10.
+
 subscriptions:
   - topic: /fmu/in/register_ext_component_request
     type: px4_msgs::msg::RegisterExtComponentRequest

@@ -14,3 +14,5 @@ uint8 RESULT_OK = 0
 uint8 RESULT_EOF = 1
 uint8 RESULT_BAD_TRANSFER = 2   # transfer_id is not the currently opened file
 uint8 RESULT_ERROR = 3
+
+uint8 ORB_QUEUE_LENGTH = 16
