@@ -48,6 +48,7 @@ struct SendSubscription {
 	uint64_t publish_interval_ms; // per-topic poll interval; from optional yaml 'rate_limit' (Hz)
 	const char *topic_name_simple; // DDS topic name (yaml topic), differs from orb name for instance > 0
 	uint8_t instance;              // uORB multi-instance; from optional yaml 'instance'
+	hrt_abstime create_retry_after; // back-off after a failed data writer creation
 };
 
 // Subscribers for messages to send
@@ -62,6 +63,7 @@ struct SendTopicsSubs {
 			  static_cast<uint64_t>((@(pub.get('rate_limit', 0)) > 0) ? (1e3 / @(pub.get('rate_limit', 1e3))) : UXRCE_DEFAULT_POLL_RATE),
 			  "@(pub['topic_simple'])",
 			  @(pub.get('instance', 0)),
+			  0,
 			},
 @[    end for]@
 	};
@@ -87,6 +89,7 @@ void SendTopicsSubs::reset() {
 	num_payload_sent = 0;
 	for (unsigned idx = 0; idx < sizeof(send_subscriptions)/sizeof(send_subscriptions[0]); ++idx) {
 		send_subscriptions[idx].data_writer = uxr_object_id(0, UXR_INVALID_ID);
+		send_subscriptions[idx].create_retry_after = 0;
 		// Release the orb subscription taken in init(). Without this, every reconnect
 		// (agent restart / UART desync) leaks one fd per send-topic because init()
 		// re-subscribes unconditionally on the next session — over many reconnects
@@ -107,10 +110,16 @@ void SendTopicsSubs::update(uxrSession *session, uxrStreamId reliable_out_stream
 		if (fds[idx].revents & POLLIN) {
 			// Topic updated, copy data and send
 			orb_copy(send_subscriptions[idx].orb_meta, fds[idx].fd, &topic_data);
-			if (send_subscriptions[idx].data_writer.id == UXR_INVALID_ID) {
+			if (send_subscriptions[idx].data_writer.id == UXR_INVALID_ID
+			    && hrt_absolute_time() >= send_subscriptions[idx].create_retry_after) {
 				// data writer not created yet
-				create_data_writer(session, reliable_out_stream_id, participant_id, static_cast<ORB_ID>(send_subscriptions[idx].orb_meta->o_id), client_namespace, send_subscriptions[idx].topic_name_simple,
-								   send_subscriptions[idx].dds_type_name, send_subscriptions[idx].data_writer, send_subscriptions[idx].instance);
+				if (!create_data_writer(session, reliable_out_stream_id, participant_id, static_cast<ORB_ID>(send_subscriptions[idx].orb_meta->o_id), client_namespace, send_subscriptions[idx].topic_name_simple,
+								   send_subscriptions[idx].dds_type_name, send_subscriptions[idx].data_writer, send_subscriptions[idx].instance)) {
+					// No reply from the agent in time: forget the id and retry later,
+					// otherwise the topic is never created and silently never sent.
+					send_subscriptions[idx].data_writer = uxr_object_id(0, UXR_INVALID_ID);
+					send_subscriptions[idx].create_retry_after = hrt_absolute_time() + 2000000;
+				}
 			}
 
 			if (send_subscriptions[idx].data_writer.id != UXR_INVALID_ID) {
