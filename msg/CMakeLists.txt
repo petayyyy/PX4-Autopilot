@@ -159,6 +159,13 @@ set(msg_files
 	ParamBridgeResponse.msg
 	LogDownloadRequest.msg
 	LogDownloadResponse.msg
+	LogCatalogRequest.msg
+	LogCatalogResponse.msg
+	LogReadRequestV2.msg
+	LogReadResponseV2.msg
+	LoggerActiveFile.msg
+	Px4ShellInput.msg
+	Px4ShellOutput.msg
 	ParameterResetRequest.msg
 	ParameterSetUsedRequest.msg
 	ParameterSetValueRequest.msg
