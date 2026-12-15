@@ -590,6 +590,11 @@ param_dds_bridge start
 log_download_bridge start
 
 #
+# NSH terminal over uXRCE-DDS.
+#
+px4_shell_bridge start
+
+#
 # Unset all script parameters to free RAM.
 #
 unset R

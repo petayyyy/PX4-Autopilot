@@ -1,0 +1,5 @@
+menuconfig MODULES_PX4_SHELL_BRIDGE
+	bool "px4_shell_bridge"
+	default n
+	---help---
+		Interactive NSH terminal over uXRCE-DDS (px4_shell_input / px4_shell_output).
