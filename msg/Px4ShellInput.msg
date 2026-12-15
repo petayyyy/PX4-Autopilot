@@ -10,7 +10,7 @@ uint32 seq              # OP_OPEN: initial seq; OP_WRITE: previous seq + 1 (repe
                         # the bytes are not written twice)
 uint32 out_ack          # highest out_seq received by the companion (0 = none yet)
 uint8 len               # valid bytes in data (OP_WRITE)
-uint8[200] data         # stdin bytes (OP_WRITE), e.g. "ver all\n" or 0x03 for Ctrl-C
+uint8[200] data         # stdin bytes (OP_WRITE), e.g. a command line ending in LF, or byte 3 for Ctrl-C
 
 uint8 OP_OPEN = 0
 uint8 OP_WRITE = 1

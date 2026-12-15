@@ -25,7 +25,7 @@ uint32 file_id
 uint32 file_size        # bytes (OP_OPEN: size at open time)
 uint16 transfer_id      # OP_OPEN: pass to log_read_request_v2
 uint8 file_flags        # FLAG_* below
-char[40] name           # relative path, e.g. "2024-05-01/12_30_00.ulg" or "sess003/log001.ulg"
+char[40] name           # relative path, e.g. 2024-05-01/12_30_00.ulg or sess003/log001.ulg
 
 uint8 MAX_ENTRIES = 4
 uint8 NAME_LEN = 40
