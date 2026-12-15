@@ -95,10 +95,21 @@ bool HealthAndArmingChecks::update(bool force_reporting)
 		_reporter.getHealthReport(health_report);
 		health_report.timestamp = hrt_absolute_time();
 		_health_report_pub.publish(health_report);
+		_health_report_last_publish = health_report.timestamp;
 	}
 
 	// Check if we need to publish the failsafe flags
 	const hrt_abstime now = hrt_absolute_time();
+
+	// Re-publish the health report at 1 Hz even without changes, so that late
+	// subscribers (uXRCE-DDS / companion UI) always see the current state.
+	if (!reported && now > _health_report_last_publish + 1_s) {
+		health_report_s health_report;
+		_reporter.getHealthReport(health_report);
+		health_report.timestamp = now;
+		_health_report_pub.publish(health_report);
+		_health_report_last_publish = now;
+	}
 
 	if ((now > _failsafe_flags.timestamp + 500_ms) || results_changed) {
 		_failsafe_flags.timestamp = hrt_absolute_time();
