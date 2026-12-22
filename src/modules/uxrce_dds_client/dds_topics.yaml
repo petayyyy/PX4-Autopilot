@@ -5,8 +5,7 @@
 #
 # This reference = the `fmu/matek_h743-slim_pid_off.px4` profile (PID block
 # commented out below). Uncomment the "For PID analizer" block to get
-# `fmu/matek_h743-slim_pid_on.px4`. GPS is commented out — this airframe has
-# no GPS module fitted; uncomment it if one is added.
+# `fmu/matek_h743-slim_pid_on.px4`.
 #
 #####
 publications:
@@ -65,8 +64,8 @@ publications:
   - topic: /fmu/out/vehicle_global_position
     type: px4_msgs::msg::VehicleGlobalPosition
 
-  # - topic: /fmu/out/vehicle_gps_position   # NO GPS on this airframe — uncomment if one is fitted
-  #   type: px4_msgs::msg::SensorGps
+  - topic: /fmu/out/vehicle_gps_position
+    type: px4_msgs::msg::SensorGps
 
   - topic: /fmu/out/vehicle_local_position
     type: px4_msgs::msg::VehicleLocalPosition
