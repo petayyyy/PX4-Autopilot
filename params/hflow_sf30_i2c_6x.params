@@ -1,0 +1,10 @@
+# Pixhawk 6X H-Flow DroneCAN and SF30/D I2C. Verify device IDs before use.
+# Apply only to the role-based firmware while disarmed and reboot.
+1	1	SENS_EN_SF1XX	7	6
+1	1	EKF2_RNG_S_ID	9009667	6
+1	1	EKF2_RNG_L_ID	7562777	6
+1	1	EKF2_RNG_S_MAX	20	9
+1	1	EKF2_RNG_HYST	2	9
+1	1	EKF2_RNG_L_MAX	200	9
+1	1	EKF2_RNG_S_TO	0.3	9
+1	1	EKF2_RNG_L_TO	0.3	9

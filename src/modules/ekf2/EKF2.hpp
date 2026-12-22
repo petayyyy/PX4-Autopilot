@@ -51,6 +51,7 @@
 #include <containers/LockGuard.hpp>
 #include <drivers/drv_hrt.h>
 #include <lib/drivers/device/Device.hpp>
+#include "RangeSourceSelection.hpp"
 #include <lib/mathlib/mathlib.h>
 #include <lib/perf/perf_counter.h>
 #include <lib/systemlib/mavlink_log.h>
@@ -415,18 +416,16 @@ private:
 
 	uORB::SubscriptionMultiArray<distance_sensor_s> _distance_sensor_subs{ORB_ID::distance_sensor};
 	hrt_abstime _last_range_sensor_update{0};
-	hrt_abstime _selected_range_sensor_timestamp{0};
-	hrt_abstime _last_range_source_switch{0};
+	hrt_abstime _range_sensor_forwarded[ORB_MULTI_MAX_INSTANCES] {};
 	hrt_abstime _last_range_source_log{0};
 	int _distance_sensor_selected{-1};
 
-	enum class RangeSource : uint8_t {
-		NONE,
-		UAVCAN,
-		MAVLINK,
-	};
+	range_selection::Selector _range_selector{};
+	range_sensor::Roles _range_roles{};
+	hrt_abstime _last_range_config_log{0};
+	uint8_t _range_unavailable_mask{0};
+	range_selection::Source _range_source{range_selection::Source::NONE};
 
-	RangeSource _range_source{RangeSource::NONE};
 #endif // CONFIG_EKF2_RANGE_FINDER
 
 	bool _callback_registered{false};
@@ -648,11 +647,13 @@ private:
 		(ParamExtFloat<px4::params::EKF2_RNG_A_IGATE>) _param_ekf2_rng_a_igate,
 		(ParamExtFloat<px4::params::EKF2_RNG_QLTY_T>) _param_ekf2_rng_qlty_t,
 		(ParamExtFloat<px4::params::EKF2_RNG_K_GATE>) _param_ekf2_rng_k_gate,
-		(ParamFloat<px4::params::EKF2_RNG_CAN_MAX>) _param_ekf2_rng_can_max,
-		(ParamFloat<px4::params::EKF2_RNG_CAN_HYS>) _param_ekf2_rng_can_hys,
-		(ParamFloat<px4::params::EKF2_RNG_MAV_MAX>) _param_ekf2_rng_mav_max,
-		(ParamFloat<px4::params::EKF2_RNG_CAN_TO>) _param_ekf2_rng_can_to,
-		(ParamFloat<px4::params::EKF2_RNG_MAV_TO>) _param_ekf2_rng_mav_to,
+		(ParamInt<px4::params::EKF2_RNG_S_ID>) _param_ekf2_rng_s_id,
+		(ParamInt<px4::params::EKF2_RNG_L_ID>) _param_ekf2_rng_l_id,
+		(ParamFloat<px4::params::EKF2_RNG_S_MAX>) _param_ekf2_rng_s_max,
+		(ParamFloat<px4::params::EKF2_RNG_HYST>) _param_ekf2_rng_hyst,
+		(ParamFloat<px4::params::EKF2_RNG_L_MAX>) _param_ekf2_rng_l_max,
+		(ParamFloat<px4::params::EKF2_RNG_S_TO>) _param_ekf2_rng_s_to,
+		(ParamFloat<px4::params::EKF2_RNG_L_TO>) _param_ekf2_rng_l_to,
 		(ParamExtFloat<px4::params::EKF2_RNG_POS_X>) _param_ekf2_rng_pos_x,
 		(ParamExtFloat<px4::params::EKF2_RNG_POS_Y>) _param_ekf2_rng_pos_y,
 		(ParamExtFloat<px4::params::EKF2_RNG_POS_Z>) _param_ekf2_rng_pos_z,
